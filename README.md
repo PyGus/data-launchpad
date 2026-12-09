@@ -156,7 +156,10 @@ Accessible at `http://localhost:8080`.
 ---
 
 ## Roadmap & Next Steps
-
+* **GitOps/DataOps:**
+  * Slim CI
+  * Proper testing and CD flow
+  * Precommit hooks with sqruff or sqlfluffs
 * **Lakehouse Storage (MinIO & Apache Iceberg):**
   * Deploy MinIO in Docker for local S3-compatible object storage.
   * Store and partition analytics tables using Apache Iceberg format, queried via DuckDB's `iceberg` extension.
