@@ -1,0 +1,33 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check
+        language: system
+        types: [python]
+
+      - id: ruff-format
+        name: ruff format check
+        entry: uv run ruff format --check
+        language: system
+        types: [python]
+
+      - id: sqlfluff-lint
+        name: sqlfluff lint (dbt SQL)
+        entry: uv run sqlfluff lint
+        language: system
+        files: ^dbt_project/(models|tests|macros|analyses)/.*\.sql$
+
+      - id: check-yaml
+        name: validate YAML syntax
+        entry: uv run python -c "import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]"
+        language: system
+        types: [yaml]
+
+      - id: dbt-parse
+        name: dbt parse
+        entry: uv run dbt parse --project-dir dbt_project --profiles-dir dbt_project
+        language: system
+        files: ^dbt_project/
+        pass_filenames: false

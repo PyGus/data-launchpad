@@ -14,7 +14,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pre-commit>=4.7.0",
     "ruff>=0.17.4",
+    "sqlfluff>=4.6.0",
 ]
 
 [tool.uv]

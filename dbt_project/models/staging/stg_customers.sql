@@ -5,10 +5,13 @@ with source as (
 renamed as (
     select
         id as customer_id,
-        name as customer_name,
-        lower(email) as email,
-        created_at
+        trim(name) as customer_name,
+        lower(trim(email)) as email,
+        country,
+        segment,
+        created_at,
+        updated_at
     from source
-    )
+)
 
 select * from renamed

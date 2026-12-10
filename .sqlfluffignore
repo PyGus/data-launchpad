@@ -1,0 +1,7 @@
+# Ignore compiled dbt artifacts and packages
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+
+# Ignore Postgres-dialect Docker init scripts (linted separately from DuckDB dbt models)
+docker/

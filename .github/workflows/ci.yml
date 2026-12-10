@@ -8,7 +8,7 @@ on:
 
 jobs:
   lint:
-    name: Code Quality (Ruff)
+    name: Code Quality (Ruff, SQLFluff, dbt parse)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,18 +22,36 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      - name: Check code linting
+      - name: Check Python linting (Ruff)
         run: uv run ruff check .
 
-      - name: Check code formatting
+      - name: Check Python formatting (Ruff)
         run: uv run ruff format --check .
 
+      - name: Check dbt SQL linting (SQLFluff)
+        run: uv run sqlfluff lint --disable-progress-bar dbt_project/models dbt_project/tests
+
+      - name: Validate dbt YAML syntax
+        run: |
+          uv run python -c "
+          import glob, yaml
+          for path in glob.glob('dbt_project/**/*.yml', recursive=True):
+              with open(path) as f:
+                  yaml.safe_load(f)
+          "
+
+      - name: Validate dbt project parsing
+        run: uv run dbt parse --project-dir dbt_project --profiles-dir dbt_project
+
   dbt-pipeline:
-    name: Warehouse Build & dbt Tests
+    name: Warehouse Build & Tests
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Start PostgreSQL Source Database
         run: docker compose -f docker/docker-compose.yml up -d --wait
@@ -46,11 +64,46 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      - name: Validate dbt Project Parsing
-        run: uv run dbt parse --project-dir dbt_project --profiles-dir dbt_project
+      - name: Run Slim CI (Pull Request)
+        if: github.event_name == 'pull_request'
+        run: |
+          BASE_SHA="origin/${{ github.base_ref }}"
+          if git diff --name-only "$BASE_SHA"...HEAD | grep -q '^docker/init/'; then
+            echo "Detected changes in docker/init/ — running full dbt build."
+            uv run dbt build --project-dir dbt_project --profiles-dir dbt_project
+          else
+            echo "Generating baseline manifest from $BASE_SHA..."
+            git worktree add --detach /tmp/base-branch "$BASE_SHA"
+            uv run dbt parse \
+              --project-dir /tmp/base-branch/dbt_project \
+              --profiles-dir /tmp/base-branch/dbt_project \
+              --target-path "$PWD/prod_state"
+            git worktree remove --force /tmp/base-branch
 
-      - name: Run dbt Build (Sources -> Staging -> Marts + Tests)
-        run: uv run dbt build --project-dir dbt_project --profiles-dir dbt_project
+            echo "Running Slim CI (+state:modified+)..."
+            uv run dbt build \
+              --select "+state:modified+" \
+              --state "$PWD/prod_state" \
+              --project-dir dbt_project \
+              --profiles-dir dbt_project
+          fi
+
+      - name: Run Full Build & Generate Docs (Push to main/master)
+        if: github.event_name == 'push'
+        run: |
+          uv run dbt build --project-dir dbt_project --profiles-dir dbt_project
+          uv run dbt docs generate --project-dir dbt_project --profiles-dir dbt_project
+
+      - name: Upload dbt Artifacts (CD)
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-artifacts
+          path: |
+            dbt_project/target/manifest.json
+            dbt_project/target/catalog.json
+            dbt_project/target/run_results.json
+          retention-days: 14
 
       - name: Teardown PostgreSQL
         if: always()
