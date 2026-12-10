@@ -20,8 +20,12 @@ payments_agg as (
     select
         order_id,
         count(payment_id) as payment_attempt_count,
-        sum(case when payment_status = 'succeeded' then payment_amount else 0 end) as total_paid_amount,
-        sum(case when payment_status = 'refunded' then payment_amount else 0 end) as total_refunded_amount,
+        sum(
+            case when payment_status = 'succeeded' then payment_amount else 0 end
+        ) as total_paid_amount,
+        sum(
+            case when payment_status = 'refunded' then payment_amount else 0 end
+        ) as total_refunded_amount,
         sum(
             case
                 when payment_status = 'succeeded' then payment_amount

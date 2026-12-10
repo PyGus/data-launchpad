@@ -11,7 +11,10 @@ customer_orders as (
         customer_id,
         count(order_id) as total_orders,
         count(case when order_status = 'completed' then 1 end) as total_completed_orders,
-        coalesce(sum(case when order_status = 'completed' then total_amount else 0 end), 0.0) as lifetime_spend,
+        coalesce(
+            sum(case when order_status = 'completed' then total_amount else 0 end),
+            0.0
+        ) as lifetime_spend,
         min(order_date) as first_order_date,
         max(order_date) as last_order_date
     from orders

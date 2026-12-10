@@ -15,7 +15,7 @@ DBT = uv run dbt
 .PHONY: dbt-debug dbt-run dbt-test dbt-build dbt-clean dbt-parse dbt-docs
 
 # Quality & DuckDB inspection
-.PHONY: lint format duckdb-tables duckdb-query
+.PHONY: lint format sql-lint sql-fix pre-commit-install pre-commit-run duckdb-tables duckdb-query
 
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -67,11 +67,25 @@ dbt-docs: ## genereate and serve docs
 	$(DBT) docs serve
 
 # linting & formatting
-lint: ## Check Python code with ruff
+lint: ## Check Python (ruff) and dbt SQL (sqlfluff)
 	uv run ruff check .
+	uv run sqlfluff lint dbt_project/models dbt_project/tests
 
-format: ## Format Python code with ruff
+format: ## Format Python (ruff) and fix dbt SQL (sqlfluff)
 	uv run ruff format .
+	uv run sqlfluff fix dbt_project/models dbt_project/tests
+
+sql-lint: ## Lint dbt SQL files with sqlfluff
+	uv run sqlfluff lint dbt_project/models dbt_project/tests
+
+sql-fix: ## Auto-fix dbt SQL formatting with sqlfluff
+	uv run sqlfluff fix dbt_project/models dbt_project/tests
+
+pre-commit-install: ## Install git pre-commit hooks
+	uv run pre-commit install
+
+pre-commit-run: ## Run all pre-commit hooks across the repository
+	uv run pre-commit run --all-files
 
 # duckdb
 duckdb-tables: ## List all tables and views in DuckDB
