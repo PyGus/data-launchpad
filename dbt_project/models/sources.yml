@@ -9,19 +9,82 @@ sources:
         description: "Raw customer registration records from Postgres"
         columns:
           - name: id
-            tests:
+            data_tests:
               - unique
               - not_null
+          - name: email
+            data_tests:
+              - unique
+              - not_null
+          - name: segment
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['consumer', 'smb', 'enterprise']
 
       - name: orders
         description: "Raw transactions from Postgres"
         columns:
           - name: id
-            tests:
+            data_tests:
               - unique
               - not_null
+          - name: customer_id
+            data_tests:
+              - not_null
           - name: status
-            tests:
+            data_tests:
+              - not_null
               - accepted_values:
                   arguments:
-                    values: ['completed', 'pending', 'cancelled']
+                    values: ['completed', 'pending', 'cancelled', 'refunded']
+
+      - name: payments
+        description: "Raw payment transactions (supports retries, splits, and refunds)"
+        columns:
+          - name: id
+            data_tests:
+              - unique
+              - not_null
+          - name: order_id
+            data_tests:
+              - not_null
+          - name: payment_method
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['card', 'bank_transfer', 'voucher']
+          - name: status
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['succeeded', 'failed', 'refunded']
+
+      - name: products
+        description: "Raw product catalog from Postgres"
+        columns:
+          - name: id
+            data_tests:
+              - unique
+              - not_null
+          - name: sku
+            data_tests:
+              - unique
+              - not_null
+
+      - name: order_items
+        description: "Raw order line items from Postgres"
+        columns:
+          - name: id
+            data_tests:
+              - unique
+              - not_null
+          - name: order_id
+            data_tests:
+              - not_null
+          - name: product_id
+            data_tests:
+              - not_null
