@@ -1,0 +1,28 @@
+unit_tests:
+  - name: test_fct_orders_no_fanout_and_net_payments
+    description: "Verify retries, split payments, and refunds do not fan out totals."
+    model: fct_orders
+    given:
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 1, customer_id: 10, order_status: 'completed', total_amount: 100.00}
+          - {order_id: 2, customer_id: 10, order_status: 'refunded', total_amount: 50.00}
+      - input: ref('stg_customers')
+        rows:
+          - {customer_id: 10, customer_name: 'Test User', country: 'US', segment: 'consumer'}
+      - input: ref('stg_order_items')
+        rows:
+          - {order_item_id: 1, order_id: 1, quantity: 1, line_total: 40.00}
+          - {order_item_id: 2, order_id: 1, quantity: 2, line_total: 60.00}
+          - {order_item_id: 3, order_id: 2, quantity: 1, line_total: 50.00}
+      - input: ref('stg_payments')
+        rows:
+          - {payment_id: 1, order_id: 1, payment_method: 'card', payment_status: 'failed', payment_amount: 100.00}
+          - {payment_id: 2, order_id: 1, payment_method: 'voucher', payment_status: 'succeeded', payment_amount: 20.00}
+          - {payment_id: 3, order_id: 1, payment_method: 'card', payment_status: 'succeeded', payment_amount: 80.00}
+          - {payment_id: 4, order_id: 2, payment_method: 'card', payment_status: 'succeeded', payment_amount: 50.00}
+          - {payment_id: 5, order_id: 2, payment_method: 'card', payment_status: 'refunded', payment_amount: 50.00}
+    expect:
+      rows:
+        - {order_id: 1, item_count: 2, total_units: 3, items_total_amount: 100.00, payment_attempt_count: 3, total_paid_amount: 100.00, total_refunded_amount: 0.00, net_paid_amount: 100.00, has_failed_payment: true, is_completed_order: true}
+        - {order_id: 2, item_count: 1, total_units: 1, items_total_amount: 50.00, payment_attempt_count: 2, total_paid_amount: 50.00, total_refunded_amount: 50.00, net_paid_amount: 0.00, has_failed_payment: false, is_completed_order: false}
