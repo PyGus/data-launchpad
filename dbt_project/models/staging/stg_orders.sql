@@ -8,7 +8,8 @@ renamed as (
         customer_id,
         status as order_status,
         total_amount,
-        order_date
+        order_date,
+        updated_at
     from source
 )
 

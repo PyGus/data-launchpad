@@ -2,33 +2,91 @@ version: 2
 
 models:
   - name: fct_orders
-    description: "Fact table for orders placed."
+    description: "Order-grain fact table enriched with customer attributes, item counts, and payment totals."
     columns:
       - name: order_id
-        description: "Primary Key"
-        tests:
+        description: "Primary key"
+        data_tests:
           - unique
           - not_null
 
       - name: customer_id
-        description: "Foreign key ref to stg_customers"
-        tests:
+        description: "Foreign key referencing dim_customers"
+        data_tests:
           - not_null
           - relationships:
               arguments:
-                to: ref('stg_customers')
+                to: ref('dim_customers')
                 field: customer_id
 
       - name: total_amount
         description: "Total order value"
-        tests:
+        data_tests:
+          - not_null
+
+      - name: net_paid_amount
+        description: "Succeeded payments minus refunded payments"
+        data_tests:
+          - not_null
+
+  - name: fct_order_items
+    description: "Line-item grain fact table combining order items, orders, and product metadata."
+    columns:
+      - name: order_item_id
+        description: "Primary key"
+        data_tests:
+          - unique
+          - not_null
+
+      - name: order_id
+        description: "Foreign key referencing fct_orders"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+
+      - name: product_id
+        description: "Foreign key referencing dim_products"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+
+      - name: line_total
+        description: "Quantity multiplied by unit price at purchase time"
+        data_tests:
           - not_null
 
   - name: dim_customers
-    description: "Dimension table of customer aggregations and spend"
+    description: "Customer dimension with lifetime order and spend aggregations."
     columns:
       - name: customer_id
         description: "Primary key"
-        tests:
+        data_tests:
+          - unique
+          - not_null
+
+      - name: email
+        description: "Normalized lowercase, trimmed customer email"
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_products
+    description: "Product catalog dimension with completed sales aggregations."
+    columns:
+      - name: product_id
+        description: "Primary key"
+        data_tests:
+          - unique
+          - not_null
+
+      - name: sku
+        description: "Unique stock keeping unit"
+        data_tests:
           - unique
           - not_null
