@@ -3,6 +3,7 @@ COMPOSE_FILE = docker/docker-compose.yml
 CONTAINER_NAME = data_launchpad_postgres
 DB_USER = postgres
 DB_NAME = dev
+BASE_REF ?= master
 
 export DBT_PROJECT_DIR = dbt_project
 export DBT_PROFILES_DIR = dbt_project
@@ -12,7 +13,7 @@ DBT = uv run dbt
 .PHONY: help up down restart reset logs psql query pgcli
 
 # dbt operations
-.PHONY: dbt-debug dbt-run dbt-test dbt-build dbt-clean dbt-parse dbt-docs
+.PHONY: dbt-debug dbt-run dbt-test dbt-build dbt-slim dbt-clean dbt-parse dbt-docs
 
 # Quality & DuckDB inspection
 .PHONY: lint format sql-lint sql-fix pre-commit-install pre-commit-run duckdb-tables duckdb-query
@@ -55,6 +56,13 @@ dbt-test: ## Run dbt tests
 
 dbt-build: ## Build models and run tests together in DAG order
 	$(DBT) build
+
+dbt-slim: ## Run Slim CI locally (+state:modified+) against BASE_REF (default: master)
+	@rm -rf prod_state /tmp/data-launchpad-base
+	git worktree add --detach /tmp/data-launchpad-base $(BASE_REF)
+	$(DBT) parse --project-dir /tmp/data-launchpad-base/dbt_project --profiles-dir /tmp/data-launchpad-base/dbt_project --target-path "$(CURDIR)/prod_state"
+	git worktree remove --force /tmp/data-launchpad-base
+	$(DBT) build --select "+state:modified+" --state "$(CURDIR)/prod_state"
 
 dbt-clean: ## Clean dbt artifacts and local DuckDB files
 	$(DBT) clean

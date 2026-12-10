@@ -12,7 +12,7 @@ macro-paths: ["macros"]
 
 target-path: "target"
 clean-targets:
-  - "targets"
+  - "target"
   - "dbt_packages"
   - "*.duckdb"
 

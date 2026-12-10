@@ -20,10 +20,12 @@ build/
 
 # dbt Artifacts
 target/
+prod_state/
 dbt_packages/
 dbt_modules/
 logs/
 *.log
+.user.yml
 
 # Environment Variables & Secrets
 .env
